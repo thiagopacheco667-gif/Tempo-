@@ -41,6 +41,8 @@ object OpenMeteoClient {
 
     private val HOURLY_VARS = listOf(
         "temperature_2m", "weather_code", "is_day", "precipitation_probability", "wind_speed_10m",
+        // usados para calcular o "agora" a partir da média dos modelos
+        "apparent_temperature", "relative_humidity_2m", "uv_index",
     ).joinToString(",")
 
     private const val AIR = "https://air-quality-api.open-meteo.com/v1/air-quality"
@@ -51,12 +53,10 @@ object OpenMeteoClient {
     ).joinToString(",")
 
     /**
-     * Modelo principal: ECMWF IFS 0,25° — o modelo global mais preciso, aberto e gratuito.
-     * O padrão da Open-Meteo no Brasil (best_match, baseado no GFS) costuma perder chuva fraca:
-     * ex.: garoa real às 05:30 aparecia como "nublado". O best_match continua como complemento
-     * (índice UV, que o ECMWF não fornece) e como reserva se o ECMWF falhar.
+     * Previsão principal: média de ECMWF IFS + UKMO + ICON + GFS (ver [ModelBlend] para a
+     * avaliação na região). O padrão da Open-Meteo (best_match) é complemento e reserva.
      */
-    const val PRIMARY_MODEL = "ecmwf_ifs025"
+    val PRIMARY_MODEL = ModelBlend.MODELS.joinToString(",")
 
     fun buildForecastUrl(lat: Double, lon: Double, model: String? = PRIMARY_MODEL): String =
         "$FORECAST?latitude=${fmt(lat)}&longitude=${fmt(lon)}" +
@@ -67,7 +67,7 @@ object OpenMeteoClient {
 
     fun fetchForecast(place: Place, now: Long = System.currentTimeMillis()): WeatherSnapshot {
         val primary = runCatching {
-            parseForecast(get(buildForecastUrl(place.latitude, place.longitude)), place, now)
+            parseForecast(ModelBlend.blend(get(buildForecastUrl(place.latitude, place.longitude))), place, now)
         }
         val fallback = runCatching {
             parseForecast(get(buildForecastUrl(place.latitude, place.longitude, model = null)), place, now)

@@ -44,9 +44,17 @@ object UpdateScheduler {
 
     private val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
-    /** Atualização automática. Intervalo mínimo do sistema é 15 min; usamos 30 min ou mais. */
+    private const val TICK = "tempo-tick"
+
+    /**
+     * Atualização automática:
+     * - alarme encadeado no intervalo escolhido (10 min por padrão). setAndAllowWhileIdle dispara
+     *   mesmo em Doze (o sistema permite ~1 a cada 9 min), sem permissão de alarme exato;
+     * - WorkManager periódico (mínimo do sistema: 15 min) como rede de segurança.
+     */
     fun schedulePeriodic(context: Context, replace: Boolean = false) {
-        val minutes = WeatherStore(context).updateIntervalMinutes.coerceAtLeast(30).toLong()
+        scheduleTick(context)
+        val minutes = WeatherStore(context).updateIntervalMinutes.coerceAtLeast(15).toLong()
         val req = PeriodicWorkRequestBuilder<WeatherUpdateWorker>(minutes, TimeUnit.MINUTES, 10, TimeUnit.MINUTES)
             .setConstraints(network)
             .build()
@@ -65,7 +73,29 @@ object UpdateScheduler {
         WorkManager.getInstance(context).enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, req)
     }
 
+    /** Arma o próximo disparo do alarme. */
+    fun scheduleTick(context: Context) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager ?: return
+        val minutes = WeatherStore(context).updateIntervalMinutes.coerceAtLeast(10)
+        val at = System.currentTimeMillis() + minutes * 60_000L
+        runCatching { am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, tickIntent(context)) }
+    }
+
+    /** Chamado pelo alarme: atualiza (só com rede) e arma o próximo. */
+    fun onTick(context: Context) {
+        scheduleTick(context)
+        val req = OneTimeWorkRequestBuilder<WeatherUpdateWorker>().setConstraints(network).build()
+        WorkManager.getInstance(context).enqueueUniqueWork(TICK, ExistingWorkPolicy.KEEP, req)
+    }
+
+    private fun tickIntent(context: Context) = android.app.PendingIntent.getBroadcast(
+        context, 3,
+        android.content.Intent(context, WeatherWidgetProvider::class.java).setAction(WeatherWidgetProvider.ACTION_TICK),
+        android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+    )
+
     fun cancelAll(context: Context) {
         WorkManager.getInstance(context).cancelUniqueWork(PERIODIC)
+        (context.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager)?.cancel(tickIntent(context))
     }
 }

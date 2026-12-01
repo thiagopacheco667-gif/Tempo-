@@ -43,6 +43,15 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
+        when (intent.action) {
+            ACTION_TICK -> { UpdateScheduler.onTick(context); return }
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
+                // Alarmes não sobrevivem a reinício/atualização do app: rearma.
+                UpdateScheduler.schedulePeriodic(context)
+                UpdateScheduler.onTick(context)
+                return
+            }
+        }
         if (intent.action == ACTION_SCENE) {
             // Mudou o período do dia (madrugada/manhã/tarde/entardecer/noite): só redesenha.
             renderAll(context)
@@ -61,6 +70,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     companion object {
         const val ACTION_REFRESH = "app.tempo.weather.action.REFRESH"
         const val ACTION_SCENE = "app.tempo.weather.action.SCENE"
+        const val ACTION_TICK = "app.tempo.weather.action.TICK"
 
         fun refreshIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(
             context, 1,

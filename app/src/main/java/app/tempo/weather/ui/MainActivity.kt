@@ -300,7 +300,7 @@ private fun SettingsScreen(isConfiguring: Boolean, onDone: () -> Unit) {
             SectionTitle("Atualização automática")
             val interval = remember(version) { store.updateIntervalMinutes }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(30 to "30 min", 60 to "1 h", 120 to "2 h", 180 to "3 h").forEach { (min, label) ->
+                listOf(10 to "10 min", 30 to "30 min", 60 to "1 h", 120 to "2 h").forEach { (min, label) ->
                     Chip(label, selected = interval == min, modifier = Modifier.weight(1f)) {
                         store.updateIntervalMinutes = min
                         UpdateScheduler.schedulePeriodic(context, replace = true)
@@ -308,6 +308,8 @@ private fun SettingsScreen(isConfiguring: Boolean, onDone: () -> Unit) {
                     }
                 }
             }
+
+            BatteryHint()
 
             // O widget não usa mais animações contínuas (economia de bateria); o atalho abaixo
             // leva à previsão detalhada, a mesma tela aberta ao tocar no widget.
@@ -524,5 +526,41 @@ private fun PhotoCredits() {
             modifier = Modifier.clickable { open = !open }.padding(vertical = 6.dp),
         )
         if (open) credits.forEach { Text(it, color = Ink3, fontSize = 10.5.sp, modifier = Modifier.padding(top = 3.dp)) }
+    }
+}
+
+/**
+ * Sem isenção de otimização de bateria, sistemas como HyperOS/MIUI congelam o app e o widget
+ * deixa de atualizar sozinho. Mostra o atalho só enquanto a isenção não foi concedida.
+ */
+@Composable
+private fun BatteryHint() {
+    val context = LocalContext.current
+    val pm = context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
+    var ignoring by remember { mutableStateOf(pm.isIgnoringBatteryOptimizations(context.packageName)) }
+    if (ignoring) return
+    GlassCard {
+        Text("Permitir atualização em segundo plano", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Text(
+            "Seu sistema pode pausar o app e o widget para de atualizar. Em \"Bateria\", escolha \"Sem restrições\". " +
+                "Em aparelhos Xiaomi, ative também \"Início automático\".",
+            color = Ink3, fontSize = 12.5.sp, modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("Bateria", selected = false) {
+                runCatching {
+                    context.startActivity(
+                        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            }
+            Chip("Detalhes do app", selected = false) {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+            Chip("Já fiz", selected = false) { ignoring = true }
+        }
     }
 }

@@ -43,6 +43,8 @@ data class CurrentWeather(
     val time: String,
     /** Direção de onde o vento sopra, em graus (0 = norte). */
     val windDirection: Int? = null,
+    /** Código WMO original do modelo (antes da correção pelo radar). null = sem correção. */
+    val modelCode: Int? = null,
 )
 
 data class DailyForecast(
@@ -171,6 +173,8 @@ data class WeatherSnapshot(
     val alerts: List<WeatherAlert> = emptyList(),
     /** Quando os avisos foram consultados com sucesso pela última vez (0 = nunca). */
     val alertsCheckedAt: Long = 0L,
+    /** Quando a previsão completa dos modelos foi obtida (0 = igual a fetchedAt). */
+    val modelFetchedAt: Long = 0L,
 ) {
     val today: DailyForecast? get() = daily.firstOrNull()
     val nextDays: List<DailyForecast> get() = daily.drop(1).take(5)
@@ -187,6 +191,7 @@ data class WeatherSnapshot(
         current.precipitationProbability?.let { c.put("pp", it) }
         current.uvIndex?.let { c.put("uv", it) }
         current.windDirection?.let { c.put("wd", it) }
+        current.modelCode?.let { c.put("mc", it) }
 
         val d = JSONArray()
         daily.forEach { day ->
@@ -219,6 +224,7 @@ data class WeatherSnapshot(
             .put("fetchedAt", fetchedAt)
             .put("alerts", JSONArray().also { arr -> alerts.forEach { arr.put(it.toJson()) } })
             .put("alertsAt", alertsCheckedAt)
+            .put("modelAt", modelFetchedAt)
             .also { o -> airQuality?.let { o.put("aq", it.toJson()) } }
     }
 
@@ -265,6 +271,7 @@ data class WeatherSnapshot(
                     uvIndex = if (c.has("uv")) c.getDouble("uv") else null,
                     time = c.getString("time"),
                     windDirection = if (c.has("wd")) c.getInt("wd") else null,
+                    modelCode = if (c.has("mc")) c.getInt("mc") else null,
                 ),
                 daily = days,
                 timezone = o.optString("tz", "UTC"),
@@ -274,6 +281,7 @@ data class WeatherSnapshot(
                 airQuality = o.optJSONObject("aq")?.let { runCatching { AirQuality.fromJson(it) }.getOrNull() },
                 alerts = (0 until al.length()).mapNotNull { runCatching { WeatherAlert.fromJson(al.getJSONObject(it)) }.getOrNull() },
                 alertsCheckedAt = o.optLong("alertsAt", 0L),
+                modelFetchedAt = o.optLong("modelAt", 0L),
             )
         }
     }

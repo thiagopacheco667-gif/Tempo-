@@ -33,7 +33,7 @@ class WeatherStore(context: Context) {
         set(value) = writePlace(K_AUTO_PLACE, value)
 
     var updateIntervalMinutes: Int
-        get() = prefs.getInt(K_INTERVAL, 60)
+        get() = prefs.getInt(K_INTERVAL, 10)
         set(value) = prefs.edit { putInt(K_INTERVAL, value) }
 
     // --- Dados ------------------------------------------------------------------------------

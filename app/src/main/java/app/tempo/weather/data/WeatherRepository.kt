@@ -31,9 +31,20 @@ fun WeatherAlert.isActiveNow(now: java.time.LocalDateTime = java.time.LocalDateT
  * mantidos. Sem eco no radar, prevalece o modelo (o radar tem lacunas de cobertura).
  */
 fun applyRadar(snap: WeatherSnapshot, place: Place): WeatherSnapshot {
-    val rain = runCatching { RadarClient.rainAt(place.latitude, place.longitude) }.getOrNull() ?: return snap
-    return snap.copy(current = mergeRadar(snap.current, rain))
+    // Sempre parte do código do modelo: se a chuva parou, a correção anterior é desfeita.
+    val base = snap.current.copy(weatherCode = snap.current.modelCode ?: snap.current.weatherCode, modelCode = null)
+    val radar = runCatching { Result.success(RadarClient.rainAt(place.latitude, place.longitude)) }.getOrElse { Result.failure(it) }
+    if (radar.isFailure) return snap // radar indisponível: mantém o estado atual
+    val rain = radar.getOrNull() ?: return snap.copy(current = base)
+    val merged = mergeRadar(base, rain)
+    return snap.copy(current = if (merged.weatherCode != base.weatherCode) merged.copy(modelCode = base.weatherCode) else merged)
 }
+
+/** Instante da última previsão completa dos modelos (o fetchedAt também avança no ciclo de radar). */
+fun WeatherSnapshot.forecastAt(): Long = modelFetchedAt.takeIf { it > 0 } ?: fetchedAt
+
+/** Previsão completa a cada 30 min; nos ciclos de 10 min, só o radar é consultado. */
+private const val MODEL_REFRESH_MS = 30 * 60_000L
 
 fun mergeRadar(current: CurrentWeather, rain: RadarRain): CurrentWeather {
     val c = WeatherCodes.condition(current.weatherCode)
@@ -92,6 +103,14 @@ class WeatherRepository(private val context: Context) {
         }
         try {
             val previous = store.snapshot?.takeIf { it.place.sameSpot(place) }
+            val now = System.currentTimeMillis()
+            if (!manual && previous != null && now - previous.forecastAt() < MODEL_REFRESH_MS) {
+                // Ciclo leve: modelos ainda recentes; só a observação de radar muda.
+                val snap = applyRadar(previous, place).copy(fetchedAt = now)
+                store.snapshot = snap
+                store.lastError = null
+                return@withContext RefreshResult.Success(snap)
+            }
             val base = applyRadar(OpenMeteoClient.fetchForecast(place), place)
             val air = runCatching { OpenMeteoClient.fetchAirQuality(place) }.getOrNull() ?: previous?.airQuality
 
@@ -109,7 +128,7 @@ class WeatherRepository(private val context: Context) {
             } else {
                 previous!!.alerts to previous.alertsCheckedAt
             }
-            val snap = base.copy(airQuality = air, alerts = alerts.filter { it.isActiveOrUpcoming() }, alertsCheckedAt = alertsAt)
+            val snap = base.copy(modelFetchedAt = base.fetchedAt, airQuality = air, alerts = alerts.filter { it.isActiveOrUpcoming() }, alertsCheckedAt = alertsAt)
             store.snapshot = snap
             store.lastError = null
             RefreshResult.Success(snap)

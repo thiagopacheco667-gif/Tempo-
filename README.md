@@ -6,7 +6,7 @@ Widget de previsão do tempo para Android (tela inicial), com dados reais da [Op
 
 | | |
 |---|---|
-| **Modelo** | ECMWF IFS 0,25° (o mais preciso entre os gratuitos), com o padrão da Open-Meteo como complemento (UV) e reserva |
+| **Modelo** | Média de ECMWF IFS + UKMO + ICON + GFS (melhor resultado na região: ver `tools/eval/model_skill.py`), condição corrigida pelo radar RainViewer em tempo real |
 | **Clima atual** | Temperatura em destaque, cidade/UF, condição, máx/mín, sensação térmica e ícone ilustrado |
 | **Indicadores** | Chuva, umidade, vento (com direção) e índice UV, com ícone, valor e rótulo discreto |
 | **Previsão** | 5 dias no widget; 24 horas (curva de temperatura, vento, nascer/pôr do sol) na tela detalhada |
@@ -15,7 +15,7 @@ Widget de previsão do tempo para Android (tela inicial), com dados reais da [Op
 | **Fundos fotográficos** | Cenário por período do dia (madrugada, manhã, tarde, entardecer, noite, no fuso da cidade) × condição (limpo, parcial, nublado, nevoeiro, chuva fraca/moderada/intensa, tempestade, granizo, neve), com véu azul-marinho para legibilidade e troca em fade. Ver `tools/scenes/SCENES.md` |
 | **Atmosfera dinâmica** | Ensolarado, nublado, chuva, tempestade, noite e pôr do sol (pelo nascer/pôr do sol do local) |
 | **Localização** | Automática (rede, fused e GPS, em sequência) ou cidade escolhida pela busca |
-| **Atualização** | Automática (WorkManager, 30 min–3 h, só com rede), manual pelo botão, e ao trocar de cidade |
+| **Atualização** | A cada 10 min por padrão (alarme compatível com Doze + WorkManager de reserva; rearmado após reiniciar): radar a cada ciclo, modelos a cada 30 min. Também manual e ao trocar de cidade |
 | **Offline** | Último dado válido persistido; falhas mostram `Offline · 14:32`, nunca valores inventados |
 | **Interações** | Toque abre a previsão detalhada na seção tocada (alertas, 5 dias, indicadores); botão de atualizar |
 

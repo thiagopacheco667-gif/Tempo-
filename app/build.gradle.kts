@@ -39,6 +39,10 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.maxHeapSize = "2g"
+            it.forkEvery = 6 // renderizações de tela cheia: JVM nova a cada 6 classes de teste
+        }
     }
 }
 

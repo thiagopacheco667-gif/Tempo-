@@ -23,22 +23,23 @@
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"
+            android:label="@string/settings_title"
             android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
 
-        <!-- Previsão detalhada: aberta pelo widget (seções: alertas, 24 h, 5 dias, detalhes) -->
+        <!-- Tela principal: previsão com atmosfera animada (também aberta pelo widget). -->
         <activity
             android:name=".ui.DetailActivity"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:label="@string/detail_title" />
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
 
         <receiver
             android:name=".widget.WeatherWidgetProvider"

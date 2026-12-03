@@ -12,4 +12,5 @@
     <string name="cd_alert">Alerta meteorológico do INMET ativo</string>
     <string name="next_days">Próximos 5 dias</string>
     <string name="detail_title">Previsão detalhada</string>
+    <string name="settings_title">Configurações</string>
 </resources>

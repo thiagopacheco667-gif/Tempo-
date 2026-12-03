@@ -315,11 +315,17 @@ private fun SettingsScreen(isConfiguring: Boolean, onDone: () -> Unit) {
             // leva à previsão detalhada, a mesma tela aberta ao tocar no widget.
             GlassCard {
                 Row(
-                    Modifier.fillMaxWidth().clickable { context.startActivity(Intent(context, DetailActivity::class.java)) },
+                    Modifier.fillMaxWidth().clickable {
+                        // Volta para a tela principal (sem empilhar outra cópia dela).
+                        context.startActivity(
+                            Intent(context, DetailActivity::class.java)
+                                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                        )
+                    },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("Previsão detalhada", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        Text("Voltar à previsão", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                         Text("24 horas, 5 dias, alertas do INMET, qualidade do ar, vento e UV", color = Ink3, fontSize = 12.5.sp, modifier = Modifier.padding(top = 2.dp))
                     }
                     Text("›", color = Accent, fontSize = 24.sp)

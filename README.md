@@ -24,6 +24,31 @@ Widget de previsão do tempo para Android (tela inicial), com dados reais da [Op
 ![Estados](docs/states.png)
 ![Previsão detalhada](docs/detail.png)
 
+## App: tela principal com atmosfera animada
+
+A tela principal (`ui/DetailActivity` + `ui/WeatherScreen.kt`) fica sobre um céu animado que corresponde à
+condição real (código WMO já corrigido pelo radar) e ao momento do dia no fuso da cidade:
+
+| Condição | Composição |
+|---|---|
+| Ensolarado | luz ambiente, halo e raios solares suaves girando devagar, posição do sol pelo nascer/pôr reais |
+| Parcial / nublado | cúmulos em 2–3 planos com efeito de profundidade; céu fechado ganha camada estratiforme |
+| Neblina | bancos de névoa em 5 planos, deriva lenta e véu que reduz o contraste |
+| Garoa / chuva | gotas em 3 profundidades; quantidade, comprimento e velocidade conforme a intensidade; inclinação pelo vento |
+| Tempestade | nuvens escuras, chuva forte e relâmpagos raros (clarão duplo breve + raio fino) |
+| Neve | flocos de tamanhos e velocidades diferentes, com balanço |
+| Noite | lua e estrelas cintilando, apagadas proporcionalmente à nebulosidade |
+
+Motor (`ui/sky/`): um único Canvas; partículas são sementes fixas cuja posição é função do tempo (sem alocar
+por quadro); nuvens, névoa, halos e raios são sprites pré-renderizados. O relógio só roda com a tela em
+primeiro plano; a qualidade cai sozinha se os quadros ficarem lentos, no modo de economia de bateria
+(30 fps, metade das partículas) e fica estática se o usuário desligar animações no sistema. Os painéis de
+vidro desfocam a própria cena atrás deles (desfoque real no Android 12+).
+
+Hierarquia: local e atualização → temperatura → condição → máx/mín e sensação → alerta grave em vigor →
+24 h (curva + chuva) → próximos dias (barras de amplitude) → demais alertas → módulos (UV, umidade e ponto
+de orvalho, vento com bússola, qualidade do ar, arco do sol, chuva). Configurações pela engrenagem.
+
 ## Arquitetura
 
 ```
